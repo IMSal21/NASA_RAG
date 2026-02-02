@@ -20,9 +20,10 @@ By completing this project, students will learn to:
 ├── embedding_pipeline.py   # ChromaDB embedding pipeline (TODO-based)
 ├── llm_client.py           # OpenAI LLM client wrapper (TODO-based)
 ├── rag_client.py           # RAG system client (TODO-based)
-├── ragas_evaluator.py      # RAGAS evaluation metrics (TODO-based)
+├── demo.py                # Demo script to test all components
+├── test_basic.py          # Basic test script (no API key required)
+├── setup.sh               # Environment setup and verification script
 ├── requirements.txt        # Python dependencies
-└── README.md              # This file
 ```
 
 ## 🚀 Getting Started
@@ -173,7 +174,72 @@ data/
 - Audio transcriptions
 - Flight plans and procedures
 
+## 🚀 Quick Demo
+
+Test the complete system with a single command:
+
+```bash
+# Set your OpenAI API key
+export OPENAI_API_KEY="your-api-key-here"
+
+# Run the demo (uses environment variable)
+python demo.py
+
+# Or pass the key directly
+python demo.py --openai-key YOUR_OPENAI_API_KEY
+
+# Custom settings
+python demo.py --data-path ./data_text --chroma-dir ./chroma_demo
+```
+
+The demo will:
+1. ✅ Process NASA mission documents and create embeddings
+2. ✅ Test RAGAS evaluation metrics
+3. ✅ Verify RAG retrieval functionality
+4. ✅ Test LLM client integration
+5. ✅ Provide instructions for running the chat interface
+
 ## 🧪 Testing Your Implementation
+
+### **Environment Setup**
+
+Run the automated setup script to verify your environment:
+
+```bash
+# Make sure OPENAI_API_KEY is set first
+export OPENAI_API_KEY="your-api-key-here"
+
+# Run setup verification
+./setup.sh
+```
+
+This will check:
+- ✅ OpenAI API key configuration
+- ✅ Required Python packages
+- ✅ Basic functionality tests
+
+### **Basic Installation Test (No API Key Required)**
+
+First, verify your installation is correct:
+
+```bash
+python test_basic.py
+```
+
+This will test:
+- ✅ All module imports
+- ✅ Class availability
+- ✅ Data directory discovery
+- ✅ File counts and structure
+
+### **Full Demo (Requires OpenAI API Key)**
+
+Test the complete system end-to-end:
+
+```bash
+# Run the full demo
+python demo.py --openai-key YOUR_OPENAI_API_KEY
+```
 
 ### **Component Testing**
 

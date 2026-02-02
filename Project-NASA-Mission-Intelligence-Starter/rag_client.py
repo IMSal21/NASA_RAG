@@ -2,78 +2,121 @@ import chromadb
 from chromadb.config import Settings
 from typing import Dict, List, Optional
 from pathlib import Path
+import os
+import logging
+
+# Suppress ChromaDB telemetry warnings
+class TelemetryFilter(logging.Filter):
+    def filter(self, record):
+        return 'Failed to send telemetry event' not in record.getMessage()
+
+for name in ['chromadb', 'chromadb.telemetry', 'chromadb.telemetry.product', 'chromadb.telemetry.product.posthog']:
+    logging.getLogger(name).addFilter(TelemetryFilter())
 
 def discover_chroma_backends() -> Dict[str, Dict[str, str]]:
     """Discover available ChromaDB backends in the project directory"""
     backends = {}
     current_dir = Path(".")
     
-    # Look for ChromaDB directories
-    # TODO: Create list of directories that match specific criteria (directory type and name pattern)
-
-    # TODO: Loop through each discovered directory
-        # TODO: Wrap connection attempt in try-except block for error handling
-        
-            # TODO: Initialize database client with directory path and configuration settings
+    # Look for ChromaDB directories (chroma dir pattern)
+    chroma_dirs = [p for p in current_dir.glob("**/chroma_*") if p.is_dir()]
+    
+    for chroma_path in chroma_dirs:
+        try:
+            # Initialize database client
+            client = chromadb.PersistentClient(
+                path=str(chroma_path),
+                settings=Settings(anonymized_telemetry=False, chroma_telemetry_impl="")
+            )
             
-            # TODO: Retrieve list of available collections from the database
+            # Get collections
+            collections = client.list_collections()
             
-            # TODO: Loop through each collection found
-                # TODO: Create unique identifier key combining directory and collection names
-                # TODO: Build information dictionary containing:
-                    # TODO: Store directory path as string
-                    # TODO: Store collection name
-                    # TODO: Create user-friendly display name
-                    # TODO: Get document count with fallback for unsupported operations
-                # TODO: Add collection information to backends dictionary
-        
-        # TODO: Handle connection or access errors gracefully
-            # TODO: Create fallback entry for inaccessible directories
-            # TODO: Include error information in display name with truncation
-            # TODO: Set appropriate fallback values for missing information
-
-    # TODO: Return complete backends dictionary with all discovered collections
+            for coll in collections:
+                key = f"{chroma_path.name}:{coll.name}"
+                doc_count = getattr(coll, 'count', lambda: 'unknown')()
+                backends[key] = {
+                    'path': str(chroma_path),
+                    'collection': coll.name,
+                    'display_name': f"{coll.name} ({doc_count} docs)",
+                    'doc_count': doc_count
+                }
+                
+        except Exception as e:
+            # Fallback for errors
+            key = f"{chroma_path.name}:error"
+            backends[key] = {
+                'path': str(chroma_path),
+                'collection': 'unavailable',
+                'display_name': f"{chroma_path.name} [Error: {str(e)[:30]}...]",
+                'doc_count': 0
+            }
+    
+    return backends
 
 def initialize_rag_system(chroma_dir: str, collection_name: str):
     """Initialize the RAG system with specified backend (cached for performance)"""
-
-    # TODO: Create a chomadb persistentclient
-    # TODO: Return the collection with the collection_name
+    client = chromadb.PersistentClient(
+        path=chroma_dir,
+        settings=Settings(
+            anonymized_telemetry=False,
+            chroma_telemetry_impl=""
+        )
+    )
+    collection = client.get_or_create_collection(name=collection_name)
+    return collection
 
 def retrieve_documents(collection, query: str, n_results: int = 3, 
                       mission_filter: Optional[str] = None) -> Optional[Dict]:
     """Retrieve relevant documents from ChromaDB with optional filtering"""
-
-    # TODO: Initialize filter variable to None (represents no filtering)
-
-    # TODO: Check if filter parameter exists and is not set to "all" or equivalent
-    # TODO: If filter conditions are met, create filter dictionary with appropriate field-value pairs
-
-    # TODO: Execute database query with the following parameters:
-        # TODO: Pass search query in the required format
-        # TODO: Set maximum number of results to return
-        # TODO: Apply conditional filter (None for no filtering, dictionary for specific filtering)
-
-    # TODO: Return query results to caller
+    from openai import OpenAI
+    
+    # Use API key from environment variable
+    import os
+    api_key = os.getenv('OPENAI_API_KEY')
+    if not api_key:
+        return None
+    # Generate embedding for query
+    client = OpenAI(api_key=api_key)
+    response = client.embeddings.create(
+        input=query,
+        model="text-embedding-3-small"
+    )
+    query_embedding = response.data[0].embedding
+    
+    where_filter = None
+    
+    # Apply mission filter
+    if mission_filter and mission_filter.lower() != "all":
+        where_filter = {"mission": mission_filter}
+    
+    # Execute query with embedding
+    results = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=n_results,
+        where=where_filter
+    )
+    
+    return results
 
 def format_context(documents: List[str], metadatas: List[Dict]) -> str:
     """Format retrieved documents into context"""
     if not documents:
         return ""
     
-    # TODO: Initialize list with header text for context section
-
-    # TODO: Loop through paired documents and their metadata using enumeration
-        # TODO: Extract mission information from metadata with fallback value
-        # TODO: Clean up mission name formatting (replace underscores, capitalize)
-        # TODO: Extract source information from metadata with fallback value  
-        # TODO: Extract category information from metadata with fallback value
-        # TODO: Clean up category name formatting (replace underscores, capitalize)
+    context_parts = ["CONTEXT FROM NASA DOCUMENTS:"]
+    
+    for i, (doc, meta) in enumerate(zip(documents, metadatas), 1):
+        mission = meta.get('mission', 'Unknown').replace('_', ' ').title()
+        source = meta.get('source', 'Unknown')
+        category = meta.get('category', 'General').replace('_', ' ').title()
         
-        # TODO: Create formatted source header with index number and extracted information
-        # TODO: Add source header to context parts list
+        header = f"[{i}] {mission} - {source} ({category})"
+        context_parts.append(header)
         
-        # TODO: Check document length and truncate if necessary
-        # TODO: Add truncated or full document content to context parts list
-
-    # TODO: Join all context parts with newlines and return formatted string
+        # Truncate long docs
+        short_doc = doc[:1000] + "..." if len(doc) > 1000 else doc
+        context_parts.append(short_doc)
+        context_parts.append("")  # Spacer
+    
+    return "\n".join(context_parts)

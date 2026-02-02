@@ -1,0 +1,17 @@
+Sample Questions and Expected Responses for NASA RAG Chat
+===============================================================
+
+1. Question: What were the main objectives and achievements of the Apollo 11 mission?
+   Expected Response: Apollo 11's main objectives were to perform a crewed lunar landing and return safely to Earth. Achievements include the first human landing on the Moon by Neil Armstrong and Buzz Aldrin on July 20, 1969, and the safe return of the crew. [Citations from Apollo 11 documents]
+
+2. Question: Who were the crew members of Apollo 13?
+   Expected Response: The Apollo 13 crew consisted of James A. Lovell (Commander), John L. Swigert (Command Module Pilot), and Fred W. Haise (Lunar Module Pilot). [Citations from Apollo 13 documents]
+
+3. Question: What caused the Challenger disaster?
+   Expected Response: The Challenger disaster was caused by the failure of an O-ring seal in its right solid rocket booster, leading to the destruction of the shuttle 73 seconds after launch. [Citations from Challenger documents]
+
+4. Question: What was the purpose of the Apollo 11 mission?
+   Expected Response: The purpose was to land humans on the Moon and return them safely to Earth, fulfilling a national goal set by President John F. Kennedy. [Citations from Apollo 11 documents]
+
+5. Question: What were the main challenges faced during Apollo 13?
+   Expected Response: Apollo 13 faced a critical failure when an oxygen tank exploded, forcing the crew to abort the lunar landing and return to Earth using the Lunar Module as a lifeboat. [Citations from Apollo 13 documents]
