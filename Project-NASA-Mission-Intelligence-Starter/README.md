@@ -364,6 +364,37 @@ Once you complete the basic implementation, consider these enhancements:
 6. **Monitoring**: Add comprehensive logging and monitoring
 7. **Security**: Implement authentication and rate limiting
 
+## 📊 Evaluation Dataset
+
+The project includes a comprehensive evaluation dataset (`test_questions.json`) with 8 mission-relevant questions spanning multiple categories:
+
+### Categories Covered:
+- **Overview**: General mission objectives and achievements
+- **Crew**: Astronaut information and roles
+- **Emergency**: Crisis situations and responses
+- **Technical**: Specifications and innovations
+- **Timeline**: Key events and chronology
+- **Disaster Analysis**: Incident causes and investigations
+
+### Dataset Structure:
+```json
+[
+  {
+    "question": "What were the main objectives of Apollo 11?",
+    "category": "overview",
+    "reference": "Expected answer text..."
+  }
+]
+```
+
+### Usage:
+The evaluation dataset is automatically loaded and evaluated during the demo:
+```bash
+python demo.py --skip-processing
+```
+
+The system computes real RAGAS metrics (Response Relevancy, Faithfulness, BLEU/ROUGE scores) for each question, providing quantitative assessment of the RAG system's performance across different question types.
+
 ## 📚 Learning Resources
 
 - [ChromaDB Documentation](https://docs.trychroma.com/)

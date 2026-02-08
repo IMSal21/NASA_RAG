@@ -94,7 +94,44 @@ def main():
     except Exception as e:
         print(f"❌ RAGAS evaluation failed: {e}")
 
-    # Step 3: Test RAG components
+    # Step 2b: Test evaluation dataset
+    print("\n📋 Step 2b: Testing evaluation dataset...")
+
+    from ragas_evaluator import load_test_questions, evaluate_test_dataset
+    from rag_client import discover_chroma_backends, initialize_rag_system
+    from llm_client import generate_response
+
+    try:
+        # Load test questions
+        test_questions = load_test_questions()
+        if test_questions:
+            print(f"✅ Loaded {len(test_questions)} test questions")
+            categories = set(q.get('category', 'general') for q in test_questions)
+            print(f"   Categories: {', '.join(categories)}")
+
+            # Initialize RAG system for evaluation
+            backends = discover_chroma_backends()
+            if backends:
+                backend_key = list(backends.keys())[0]
+                backend_info = backends[backend_key]
+                collection = initialize_rag_system(backend_info['path'], backend_info['collection'])
+
+                # Evaluate dataset with real RAG and LLM
+                dataset_results = evaluate_test_dataset(rag_client=collection)
+                if "evaluations" in dataset_results:
+                    print(f"✅ Dataset evaluation completed for {len(dataset_results['evaluations'])} questions")
+                    if "summary" in dataset_results and dataset_results["summary"]:
+                        print("   Summary statistics:")
+                        for metric, stats in dataset_results["summary"].items():
+                            print(f"     {metric}: mean={stats['mean']:.3f}, range=[{stats['min']:.3f}, {stats['max']:.3f}]")
+                else:
+                    print("⚠️  Dataset evaluation returned no results")
+            else:
+                print("❌ No ChromaDB backends found - cannot perform evaluation")
+        else:
+            print("❌ No test questions loaded")
+    except Exception as e:
+        print(f"❌ Dataset evaluation failed: {e}")    # Step 3: Test RAG components
     print("\n🔍 Step 3: Testing RAG retrieval...")
 
     from rag_client import discover_chroma_backends, initialize_rag_system, retrieve_documents, format_context

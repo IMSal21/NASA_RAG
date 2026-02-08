@@ -24,7 +24,7 @@ def generate_response(openai_key: str, user_message: str, context: str,
     # Use API key from argument or environment variable
     if not openai_key or not openai_key.strip():
         import os
-        openai_key = os.getenv("OPENAI_API_KEY", "")
+        openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not openai_key or not openai_key.strip():
         return "Error: OpenAI API key is required"
     

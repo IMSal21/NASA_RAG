@@ -10,6 +10,7 @@ import streamlit as st
 import os
 import json
 import pandas as pd
+import math
 
 import ragas_evaluator
 import rag_client
@@ -95,14 +96,27 @@ def display_evaluation_metrics(scores: Dict[str, float]):
             else:
                 color = "red"
             
+            # Format score value (handle NaN)
+            if isinstance(score, (int, float)) and not math.isnan(score):
+                score_display = f"{score:.3f}"
+            else:
+                score_display = "N/A"
+            
             st.sidebar.metric(
                 label=metric_name.replace('_', ' ').title(),
-                value=f"{score:.3f}",
+                value=score_display,
                 delta=None
             )
             
-            # Add progress bar
-            st.sidebar.progress(score)
+            # Add progress bar (handle NaN values)
+            if isinstance(score, (int, float)) and not math.isnan(score):
+                # Ensure score is between 0 and 1 for progress bar
+                progress_value = max(0.0, min(1.0, score))
+                st.sidebar.progress(progress_value)
+            else:
+                # If score is NaN or invalid, show 0 progress
+                st.sidebar.progress(0.0)
+                st.sidebar.caption("⚠️ Evaluation failed")
 
 def main():
     st.title("🚀 NASA Space Mission Chat with Evaluation")
@@ -143,21 +157,6 @@ def main():
         )
         
         selected_backend = available_backends[selected_backend_key]
-        
-        # API Key input
-        st.subheader("🔑 OpenAI Settings")
-        openai_key = st.text_input(
-            "OpenAI API Key", 
-            type="password",
-            value=os.getenv("OPENAI_API_KEY", ""),
-            help="Enter your OpenAI API key"
-        )
-        
-        if not openai_key:
-            st.warning("Please enter your OpenAI API key")
-            st.stop()
-        else:
-            os.environ["CHROMA_OPENAI_API_KEY"] = openai_key
         
         # Model selection
         model_choice = st.selectbox(
@@ -228,7 +227,7 @@ def main():
                 
                 # Generate response
                 response = generate_response(
-                    openai_key, 
+                    "",  # API key will be read from environment
                     prompt, 
                     context, 
                     st.session_state.messages[:-1],

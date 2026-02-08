@@ -73,7 +73,7 @@ def retrieve_documents(collection, query: str, n_results: int = 3,
     
     # Use API key from environment variable
     import os
-    api_key = os.getenv('OPENAI_API_KEY')
+    api_key = os.getenv('OPENAI_API_KEY', '').strip()
     if not api_key:
         return None
     # Generate embedding for query
